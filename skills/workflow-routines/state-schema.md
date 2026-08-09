@@ -89,7 +89,7 @@ Handoff start on state → create work branch → code on work branch → draft 
 
 ## Review policy
 
-Handoff start on state → review work-branch diff + code reading only (**no tests/build**) → **one** PR comment (`gh pr comment`, verdict in text) → write `review-report.md` + **`review-findings.json`** (`review_head_sha`) → handoff complete on state → short issue comment → **`workflow:human-review` label last**.
+Handoff start on state (`wfr review start`) → review work-branch diff + code reading only (**no tests/build**) → write `review-report.md` + draft `review-findings.json` → `wfr review complete` (finds PR, finalizes findings, posts **one** PR comment with verdict, handoff complete on state, **`workflow:human-review` label last**) — see [workflow-review/SKILL.md](../workflow-review/SKILL.md). `state.json` is written/updated exclusively via `wfr review {start,complete}` — never hand-edited.
 
 ## Close policy (issue close)
 

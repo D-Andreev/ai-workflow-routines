@@ -185,3 +185,31 @@ func (s *State) ApplyImplementComplete(prNumber int, prURL string, now time.Time
 	s.AppendHistory("implement", "phase_completed", now)
 	return nil
 }
+
+func (s *State) ApplyReviewStart(now time.Time) error {
+	if s.WorkBranch == nil {
+		return errors.New("work_branch is not set — implement must complete before review starts")
+	}
+	s.Phase = "review"
+	s.Status = StatusAIRunning
+	s.AppendHistory("review", "started", now)
+	return nil
+}
+
+func (s *State) ApplyReviewComplete(verdict, reviewHeadSHA string, prNumber int, prURL string, now time.Time) error {
+	if s.Phase != "review" {
+		return errors.New("review has not been started for this issue")
+	}
+	if s.ReviewVerdict != nil {
+		return errors.New("review already completed for this issue")
+	}
+	s.ReviewVerdict = &verdict
+	s.ReviewHeadSHA = &reviewHeadSHA
+	s.PRNumber = &prNumber
+	s.PRURL = &prURL
+	s.Status = StatusDone
+	s.WorkflowLabel = "workflow:human-review"
+	s.AppendHistory("review", "phase_completed", now)
+	s.AppendHistory("review", "pr_comment_posted", now)
+	return nil
+}

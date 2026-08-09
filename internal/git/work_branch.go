@@ -1,5 +1,7 @@
 package git
 
+import "strings"
+
 func EnsureWorkBranch(branch, base string) (created bool, err error) {
 	if _, err := run("fetch", "origin"); err != nil {
 		return false, err
@@ -28,4 +30,12 @@ func PushBranch(branch string) error {
 func Checkout(branch string) error {
 	_, err := run("checkout", branch)
 	return err
+}
+
+func RemoteBranchSHA(branch string) (string, error) {
+	if _, err := run("fetch", "origin"); err != nil {
+		return "", err
+	}
+	out, err := run("rev-parse", "origin/"+branch)
+	return strings.TrimSpace(out), err
 }

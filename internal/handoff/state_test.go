@@ -72,6 +72,38 @@ func TestApplyImplementCompleteSequence(t *testing.T) {
 	assert.Error(t, s.ApplyImplementComplete(18, "https://github.com/o/r/pull/18", now), "second complete should be rejected")
 }
 
+func TestApplyReviewStartRequiresWorkBranch(t *testing.T) {
+	now := time.Now()
+	s := NewState(1, "https://github.com/o/r/issues/1", "t", "main", now)
+	assert.Error(t, s.ApplyReviewStart(now), "should reject starting review before implement")
+
+	require.NoError(t, s.ApplyApprove(now))
+	require.NoError(t, s.ApplyImplementStart("workflow/issue-1", now))
+	assert.NoError(t, s.ApplyReviewStart(now))
+	assert.Equal(t, "review", s.Phase)
+	assert.Equal(t, StatusAIRunning, s.Status)
+}
+
+func TestApplyReviewCompleteSequence(t *testing.T) {
+	now := time.Now()
+	s := NewState(1, "https://github.com/o/r/issues/1", "t", "main", now)
+	require.NoError(t, s.ApplyApprove(now))
+	require.NoError(t, s.ApplyImplementStart("workflow/issue-1", now))
+
+	assert.Error(t, s.ApplyReviewComplete("APPROVE", "sha1", 17, "https://github.com/o/r/pull/17", now), "should reject completing before start")
+
+	require.NoError(t, s.ApplyReviewStart(now))
+	require.NoError(t, s.ApplyReviewComplete("APPROVE WITH NOTES", "sha1", 17, "https://github.com/o/r/pull/17", now))
+	assert.Equal(t, StatusDone, s.Status)
+	assert.Equal(t, "workflow:human-review", s.WorkflowLabel)
+	require.NotNil(t, s.ReviewVerdict)
+	assert.Equal(t, "APPROVE WITH NOTES", *s.ReviewVerdict)
+	require.NotNil(t, s.ReviewHeadSHA)
+	assert.Equal(t, "sha1", *s.ReviewHeadSHA)
+
+	assert.Error(t, s.ApplyReviewComplete("APPROVE", "sha2", 17, "https://github.com/o/r/pull/17", now), "second complete should be rejected")
+}
+
 func TestStateSaveLoadRoundTrip(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "state.json")

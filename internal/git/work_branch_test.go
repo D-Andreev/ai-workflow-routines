@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -68,4 +69,24 @@ func TestPushBranchPushesWithoutRequiringCheckout(t *testing.T) {
 	out, err := exec.Command("git", "show", "origin/workflow/issue-42:feature.txt").CombinedOutput()
 	require.NoError(t, err)
 	assert.Equal(t, "code", string(out))
+}
+
+func TestRemoteBranchSHAMatchesRealTip(t *testing.T) {
+	work := setupRepo(t)
+
+	_, err := EnsureWorkBranch("workflow/issue-42", "main")
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(work, "feature.txt"), []byte("code"), 0o644))
+	requireRun(t, work, "git", "-c", "user.email=t@e.com", "-c", "user.name=T", "add", "feature.txt")
+	requireRun(t, work, "git", "-c", "user.email=t@e.com", "-c", "user.name=T", "commit", "-q", "-m", "feature work")
+	requireRun(t, work, "git", "push", "-q", "origin", "workflow/issue-42")
+
+	requireRun(t, work, "git", "checkout", "-q", "main") // not checked out on the work branch
+
+	sha, err := RemoteBranchSHA("workflow/issue-42")
+	require.NoError(t, err)
+
+	want, err := exec.Command("git", "rev-parse", "workflow/issue-42").Output()
+	require.NoError(t, err)
+	assert.Equal(t, strings.TrimSpace(string(want)), sha)
 }
