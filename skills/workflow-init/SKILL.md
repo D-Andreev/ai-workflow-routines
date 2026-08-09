@@ -18,9 +18,10 @@ One-time setup. Creates long-lived **`workflow/state`** for all issue handoffs (
 
 ## Process
 
-Run the `wfr` CLI — it owns the whole process below and is idempotent (safe to re-run):
+Ensure the `wfr` CLI is installed, then run it — it owns the whole process below and is idempotent (safe to re-run):
 
 ```bash
+command -v wfr >/dev/null 2>&1 || curl -fsSL https://raw.githubusercontent.com/D-Andreev/ai-workflow-routines/main/scripts/install.sh | sh
 wfr init
 ```
 
@@ -37,6 +38,7 @@ If GitHub isn't usable (`gh` missing or not authenticated), it aborts immediatel
 To check whether a repo is already initialized, without changing anything:
 
 ```bash
+command -v wfr >/dev/null 2>&1 || curl -fsSL https://raw.githubusercontent.com/D-Andreev/ai-workflow-routines/main/scripts/install.sh | sh
 wfr verify
 ```
 
