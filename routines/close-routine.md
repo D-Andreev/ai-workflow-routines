@@ -21,19 +21,17 @@ Enable **Allow unrestricted branch pushes** so the routine can push `workflow/st
 
 ## Your job
 
-1. Resolve issue `n` from the closed-issue event. Confirm the issue still has label `workflow:human-review`; otherwise **stop**.
-2. **Checkout `workflow/state`**; read `issues/{n}/review-findings.json`. If missing or already graded (`findings-grade.json` exists) — stop.
-3. Resolve `review_head_sha` (from findings) and `pr_head_sha` (merged PR for `work_branch` / `pr_number` in `state.json`).
-4. **Grade each finding with LLM judgment** against the post-review diff (`git diff {review_head_sha}...{pr_head_sha}`). Prefer evidence in the diff over path touch alone.
-5. Write `findings-grade.json`; **append `close_completed`** to `metrics.jsonl`; update `state.json` (`phase: close`, `workflow_label: workflow:done`).
-6. Commit + push `workflow/state`.
-7. Short issue comment — summary counts (e.g. addressed / ignored). Varied phrasing.
-8. **Swap labels last** — remove `workflow:human-review`, add **`workflow:done`**. **Stop.**
+0. **Ensure `wfr` is installed** — `command -v wfr >/dev/null 2>&1 || curl -fsSL https://raw.githubusercontent.com/D-Andreev/ai-workflow-routines/main/scripts/install.sh | sh`. It owns every handoff write below.
+1. Resolve issue `n` from the closed-issue event. **Checkout `workflow/state`**; read `issues/{n}/review-findings.json`. If missing or already graded (`findings-grade.json` exists, and no re-run intended) — stop; `wfr close complete` also enforces this.
+2. **Grade each finding with LLM judgment** against the post-review diff — read the finding summaries; you don't compute the diff yourself. Write `issues/{n}/close-dispositions.json` with just `{"id": ..., "disposition": ...}` per finding (matching every id in `review-findings.json`, no extras).
+3. **Complete** — `wfr close complete --issue {n} --summary "{text}"`: confirms `workflow:human-review`, resolves the merged PR head SHA, fetches + diffs both SHAs, cross-references dispositions against `review-findings.json`, writes `findings-grade.json`, appends `close_completed` to `metrics.jsonl`, updates `state.json` (`phase: close`, `workflow_label: workflow:done`), commits + pushes, posts the issue comment (your summary + computed counts), and swaps labels last (remove `workflow:human-review`, add `workflow:done`).
+4. **Stop.**
 
 ## Do not
 
 - Change application code or the work branch
 - Rewrite prior `metrics.jsonl` lines
-- Invent findings that were not in `review-findings.json`
+- Invent findings that were not in `review-findings.json` — `wfr close complete` rejects extras/missing ids
 - Run for issues without `workflow:human-review`
 - Trigger off or assume a PR event (issue close only)
+- Call `gh` directly for the issue comment, `state.json`, or label swap — always through `wfr`

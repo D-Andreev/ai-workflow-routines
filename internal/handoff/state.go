@@ -213,3 +213,15 @@ func (s *State) ApplyReviewComplete(verdict, reviewHeadSHA string, prNumber int,
 	s.AppendHistory("review", "pr_comment_posted", now)
 	return nil
 }
+
+func (s *State) ApplyCloseComplete(now time.Time, rerun bool) error {
+	if s.WorkflowLabel == "workflow:done" && !rerun {
+		return errors.New("close already completed for this issue")
+	}
+	s.Phase = "close"
+	s.Status = StatusDone
+	s.WorkflowLabel = "workflow:done"
+	s.AppendHistory("close", "findings_graded", now)
+	s.AppendHistory("close", "phase_completed", now)
+	return nil
+}

@@ -93,7 +93,7 @@ Handoff start on state (`wfr review start`) → review work-branch diff + code r
 
 ## Close policy (issue close)
 
-**Close routine** (GitHub trigger: issue **closed** + label `workflow:human-review`). Score `review-findings.json` against `{review_head_sha}...{pr_head_sha}` with LLM → `findings-grade.json` + `close_completed` → swap to **`workflow:done`**. Unrelated PR merges do not trigger this.
+**Close routine** (GitHub trigger: issue **closed** + label `workflow:human-review`). Model writes `close-dispositions.json` (LLM judgment per finding, from `review-findings.json`); `wfr close complete` resolves `{review_head_sha}...{pr_head_sha}` mechanically, finalizes `findings-grade.json` + `close_completed`, and swaps to **`workflow:done`** — see [workflow-close/SKILL.md](../workflow-close/SKILL.md). Unrelated PR merges do not trigger this. `state.json` is written/updated exclusively via `wfr close complete` — never hand-edited.
 
 ## Comprehension policy (optional, local)
 

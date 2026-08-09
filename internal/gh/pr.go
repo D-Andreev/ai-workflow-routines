@@ -66,3 +66,22 @@ func PRCommentBody(prNumber int, body string) error {
 		return exec.Command("gh", "pr", "comment", strconv.Itoa(prNumber), "--body-file", bodyFile)
 	}, fmt.Sprintf("posting comment on PR #%d", prNumber))
 }
+
+func MergedPRHeadSHA(prNumber int) (string, error) {
+	out, err := exec.Command("gh", "pr", "view", strconv.Itoa(prNumber), "--json", "state,headRefOid").CombinedOutput()
+	if err != nil {
+		return "", fmt.Errorf("resolving PR #%d: %w: %s", prNumber, err, strings.TrimSpace(string(out)))
+	}
+
+	var pr struct {
+		State      string `json:"state"`
+		HeadRefOid string `json:"headRefOid"`
+	}
+	if err := json.Unmarshal(out, &pr); err != nil {
+		return "", fmt.Errorf("parsing gh pr view output: %w", err)
+	}
+	if pr.State != "MERGED" {
+		return "", fmt.Errorf("PR #%d is not merged (state: %s)", prNumber, pr.State)
+	}
+	return pr.HeadRefOid, nil
+}

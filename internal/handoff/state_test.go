@@ -104,6 +104,23 @@ func TestApplyReviewCompleteSequence(t *testing.T) {
 	assert.Error(t, s.ApplyReviewComplete("APPROVE", "sha2", 17, "https://github.com/o/r/pull/17", now), "second complete should be rejected")
 }
 
+func TestApplyCloseCompleteSequence(t *testing.T) {
+	now := time.Now()
+	s := NewState(1, "https://github.com/o/r/issues/1", "t", "main", now)
+	require.NoError(t, s.ApplyApprove(now))
+	require.NoError(t, s.ApplyImplementStart("workflow/issue-1", now))
+	require.NoError(t, s.ApplyReviewStart(now))
+	require.NoError(t, s.ApplyReviewComplete("APPROVE", "sha1", 17, "https://github.com/o/r/pull/17", now))
+
+	require.NoError(t, s.ApplyCloseComplete(now, false))
+	assert.Equal(t, "close", s.Phase)
+	assert.Equal(t, StatusDone, s.Status)
+	assert.Equal(t, "workflow:done", s.WorkflowLabel)
+
+	assert.Error(t, s.ApplyCloseComplete(now, false), "second close should be rejected without rerun")
+	assert.NoError(t, s.ApplyCloseComplete(now, true), "rerun should bypass the already-done rejection")
+}
+
 func TestStateSaveLoadRoundTrip(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "state.json")

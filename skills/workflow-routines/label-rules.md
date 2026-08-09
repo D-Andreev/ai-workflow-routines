@@ -19,6 +19,10 @@ When a phase **advances**, **label swap is usually last** — after handoff comm
 # review complete — PR already exists (found, not created), so this is one atomic call
 # wfr review complete --issue {n} --verdict "…" --summary "…"
 #   → finds PR, finalizes handoff, posts the one PR comment, swaps label ← LAST — internally
+
+# close complete — merged PR already exists, so this is one atomic call too
+# wfr close complete --issue {n} --summary "…"
+#   → resolves merged PR SHA, finalizes findings-grade.json, posts the issue comment, swaps label ← LAST — internally
 ```
 
 Record `labels_updated` in `state.json` when committing; swap labels after all other writes.
@@ -34,15 +38,10 @@ wfr label swap --issue 42 --from workflow:start --to workflow:clarify
 wfr label swap --issue 42 --from workflow:clarify --to workflow:implement
 wfr label swap --issue 42 --from workflow:implement --to workflow:review
 wfr label swap --issue 42 --from workflow:review --to workflow:human-review
+wfr label swap --issue 42 --from workflow:human-review --to workflow:done
 ```
 
-(`wfr clarify approve` and `wfr review complete` call this internally for their respective swaps — you don't run it separately in either case.)
-
-**Close** (no CLI yet) swaps by hand:
-
-```bash
-gh issue edit 42 --remove-label "workflow:human-review" --add-label "workflow:done"
-```
+All five transitions are backed by `wfr` today. `wfr clarify approve`, `wfr review complete`, and `wfr close complete` each call this internally for their own swap — you only run it standalone at clarify start (`workflow:start` → `workflow:clarify`) and implement complete (`workflow:implement` → `workflow:review`, separate from `wfr implement complete` since that step needs the PR URL first).
 
 ## Triggers
 
