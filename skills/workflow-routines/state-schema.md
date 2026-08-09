@@ -85,7 +85,7 @@ Short, **varied**, engaging issue comments (Claude Code voice) — see handoff-f
 
 ## Implement policy
 
-Handoff start on state → create work branch → code on work branch → draft PR → handoff complete on state → short comment → **`workflow:review` label last**.
+Handoff start on state → create work branch → code on work branch → draft PR → handoff complete on state → short comment → **`workflow:review` label last**. `state.json` is written/updated exclusively via `wfr implement {start,complete}` — never hand-edited. See [workflow-implement/SKILL.md](../workflow-implement/SKILL.md).
 
 ## Review policy
 

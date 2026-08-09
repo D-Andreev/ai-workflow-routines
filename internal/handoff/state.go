@@ -153,3 +153,35 @@ func (s *State) ApplyApprove(now time.Time) error {
 	s.History = append(s.History, HistoryEvent{Phase: "clarify", Event: "human_approved", At: ts})
 	return nil
 }
+
+func (s *State) AppendHistory(phase, event string, now time.Time) {
+	ts := isoTimestamp(now)
+	s.UpdatedAt = ts
+	s.History = append(s.History, HistoryEvent{Phase: phase, Event: event, At: ts})
+}
+
+func (s *State) ApplyImplementStart(workBranch string, now time.Time) error {
+	if !s.RequirementsApproved {
+		return errors.New("requirements_approved is false — clarify must complete before implement starts")
+	}
+	s.Phase = "implement"
+	s.Status = StatusAIRunning
+	s.WorkBranch = &workBranch
+	s.AppendHistory("implement", "started", now)
+	return nil
+}
+
+func (s *State) ApplyImplementComplete(prNumber int, prURL string, now time.Time) error {
+	if s.WorkBranch == nil {
+		return errors.New("implement has not been started for this issue")
+	}
+	if s.Status == StatusDone {
+		return errors.New("implement already completed for this issue")
+	}
+	s.Status = StatusDone
+	s.WorkflowLabel = "workflow:review"
+	s.PRNumber = &prNumber
+	s.PRURL = &prURL
+	s.AppendHistory("implement", "phase_completed", now)
+	return nil
+}

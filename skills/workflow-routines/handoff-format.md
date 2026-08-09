@@ -230,20 +230,23 @@ It fails closed — if validation, the commit, or the comment post fails, the la
 
 ### Implement
 
-1. Checkout / pull `workflow/state`; read `issues/{n}/state.json` and siblings. Require `requirements_approved: true`.
-2. **At phase start** — update `state.json` on `workflow/state` (`phase: implement`, `work_branch`, history); commit + push.
-3. **Create work branch** (first time only):
+1. Checkout / pull `workflow/state`; read `issues/{n}/state.json` and siblings. Require `requirements_approved: true` — `wfr implement start` enforces this itself.
+2. **At phase start + create work branch (first time only)** — one call does both, and leaves you checked out on the work branch:
 
 ```bash
-git fetch origin
-git checkout -b workflow/issue-{n} origin/{base_branch}
-git push -u origin workflow/issue-{n}
+wfr implement start --issue {n} --base-branch {base_branch}
 ```
 
-4. Do phase work on `workflow/issue-{n}` (code + PROJECT.md + ADRs). **Do not** add `issues/` handoff files to the work branch.
-5. **At phase complete** — checkout `workflow/state`, write `implement-handoff.md` + update `state.json`; commit + push; open draft PR from work branch.
+This updates `state.json` on `workflow/state` (`phase: implement`, `work_branch`, history) and commits + pushes, then ensures `workflow/issue-{n}` exists — creating it from `origin/{base_branch}` if missing, reusing it (never a second work branch) if it already does.
 
-**Never create a second work branch** for the same issue. If `workflow/issue-{n}` already exists, reuse it.
+3. Do phase work on `workflow/issue-{n}` (code + PROJECT.md + ADRs). **Do not** add `issues/` handoff files to the work branch.
+4. **At phase complete** — switch to `workflow/state` (see below), write `implement-handoff.md`, then:
+
+```bash
+wfr implement complete --issue {n} --base-branch {base_branch} --pr-title "{title}" --pr-body "{body}"
+```
+
+Pushes the work branch, opens the draft PR, validates `implement-handoff.md`, updates `state.json`, commits + pushes, and prints the PR URL. It does **not** post the completion comment or swap the label — post via `wfr issue comment` (linking that PR URL) and swap via `wfr label swap --from workflow:implement --to workflow:review` as separate follow-up calls, since both need the PR URL this call creates.
 
 ### Switching between state and work branches
 

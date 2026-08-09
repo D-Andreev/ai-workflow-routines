@@ -40,6 +40,38 @@ func TestApplyAnswerTurnMonotonicRounds(t *testing.T) {
 	}
 }
 
+func TestApplyImplementStartRequiresApprovedRequirements(t *testing.T) {
+	now := time.Now()
+	s := NewState(1, "https://github.com/o/r/issues/1", "t", "main", now)
+	assert.Error(t, s.ApplyImplementStart("workflow/issue-1", now), "should reject starting implement before clarify approve")
+
+	require.NoError(t, s.ApplyApprove(now))
+	assert.NoError(t, s.ApplyImplementStart("workflow/issue-1", now))
+	assert.Equal(t, "implement", s.Phase)
+	assert.Equal(t, StatusAIRunning, s.Status)
+	require.NotNil(t, s.WorkBranch)
+	assert.Equal(t, "workflow/issue-1", *s.WorkBranch)
+}
+
+func TestApplyImplementCompleteSequence(t *testing.T) {
+	now := time.Now()
+	s := NewState(1, "https://github.com/o/r/issues/1", "t", "main", now)
+	require.NoError(t, s.ApplyApprove(now))
+
+	assert.Error(t, s.ApplyImplementComplete(17, "https://github.com/o/r/pull/17", now), "should reject completing before start")
+
+	require.NoError(t, s.ApplyImplementStart("workflow/issue-1", now))
+	require.NoError(t, s.ApplyImplementComplete(17, "https://github.com/o/r/pull/17", now))
+	assert.Equal(t, StatusDone, s.Status)
+	assert.Equal(t, "workflow:review", s.WorkflowLabel)
+	require.NotNil(t, s.PRNumber)
+	assert.Equal(t, 17, *s.PRNumber)
+	require.NotNil(t, s.PRURL)
+	assert.Equal(t, "https://github.com/o/r/pull/17", *s.PRURL)
+
+	assert.Error(t, s.ApplyImplementComplete(18, "https://github.com/o/r/pull/18", now), "second complete should be rejected")
+}
+
 func TestStateSaveLoadRoundTrip(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "state.json")

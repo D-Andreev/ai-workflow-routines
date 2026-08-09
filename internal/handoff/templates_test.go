@@ -24,3 +24,12 @@ func TestInitialRequirementsMDInterpolates(t *testing.T) {
 	assert.Contains(t, got, "Notifications should retry on failure.")
 	assert.Contains(t, got, approvedSectionHeading)
 }
+
+func TestInitialImplementHandoffMDInterpolates(t *testing.T) {
+	got := InitialImplementHandoffMD(42, "workflow/issue-42")
+	assert.Contains(t, got, "issue-42")
+	assert.Contains(t, got, "workflow/issue-42")
+	for _, heading := range implementHandoffRequiredSections {
+		assert.Contains(t, got, heading)
+	}
+}
