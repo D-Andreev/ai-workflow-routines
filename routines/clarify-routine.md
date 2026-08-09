@@ -8,12 +8,13 @@ GitHub issue labeled **`workflow:start`**.
 
 ## Your job
 
-1. **Start** — swap to `workflow:clarify` **first**. **Ensure `workflow/state`**, init `issues/{n}/` (incl. empty `metrics.jsonl`), commit + push. **Do not** create a work branch. Stay checked out on `workflow/state` for the whole phase.
-2. **Post session comment** — **fresh phrasing each issue** (handoff-format clarify-start example bank). **Link session + state tree** (`…/tree/workflow/state/issues/{n}`). Reference the issue topic when natural.
+0. **Ensure `wfr` is installed** — `command -v wfr >/dev/null 2>&1 || curl -fsSL https://raw.githubusercontent.com/D-Andreev/ai-workflow-routines/main/scripts/install.sh | sh`. It owns every handoff write below.
+1. **Start** — `wfr label swap --issue {n} --from workflow:start --to workflow:clarify` **first**, then `wfr clarify init --issue {n} --issue-url {url} --title "{title}" --base-branch {base_branch} --body "{body}"` (ensures `workflow/state`, inits `issues/{n}/` incl. empty `metrics.jsonl`, commits + pushes). **Do not** create a work branch. Stay checked out on `workflow/state` for the whole phase.
+2. **Post session comment** — `wfr issue comment --issue {n} --body "{text}"` — **fresh phrasing each issue** (handoff-format clarify-start example bank). **Link session + state tree** (`…/tree/workflow/state/issues/{n}`). Reference the issue topic when natural.
 3. Ask first question **in the session** (not as an issue comment).
 4. **Grill** — one question at a time **in the session**. Humans answer **only in the session**. After each question, wait for the next session message — **do not** wait on the issue thread. When exploring product code / `PROJECT.md`, read from **`origin/{base_branch}`** (usually `main`) via `git show` — not from the state-branch working tree.
-5. **Each turn** — update handoff on `workflow/state`; **append `clarify_turn` to `metrics.jsonl`** (category + recommendation outcome); commit + push. No issue comments during Q&A.
-6. **`approve requirements`** (said in the session) — final commit on `workflow/state`; **varied approve header** + full `requirements.md` on issue. Label swap **last**, **stop**.
+5. **Each turn** — edit `requirements.md`/`language.md` by hand, then `wfr clarify answer --issue {n} --q-index {i} --category {category} --recommendation-outcome {outcome} --question "{text}"` to append `clarify_turn` to `metrics.jsonl`, update `state.json`, and commit + push. No issue comments during Q&A.
+6. **`approve requirements`** (said in the session) — `wfr clarify approve --issue {n} --header "{varied header}"`: final commit on `workflow/state`, **varied approve header** + full `requirements.md` on issue, label swap **last**, **stop**.
 
 ## Issue comment voice
 

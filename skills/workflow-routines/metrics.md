@@ -250,6 +250,10 @@ No GitHub Action — close is a cloud routine like clarify / implement / review.
 
 ## Append recipe
 
+**Clarify:** `wfr clarify answer --issue {n} --q-index {i} --category {category} --recommendation-outcome {outcome} --question "{text}"` builds and validates the `clarify_turn` object (rejecting unknown `category`/`recommendation_outcome` values), appends it, and commits + pushes with the rest of the handoff update — see [workflow-clarify/SKILL.md](../workflow-clarify/SKILL.md).
+
+**Other phases** (review/close, no CLI yet) append by hand:
+
 ```bash
 # On workflow/state, after preparing the event object:
 printf '%s\n' '{"schema_version":1,...}' >> issues/{n}/metrics.jsonl

@@ -44,6 +44,8 @@ All paths below are on **`workflow/state`** under `issues/{n}/`.
 | `review-findings.json` | — | — | commit at complete (checklist) |
 | `findings-grade.json` | — | — | close routine |
 
+During **clarify**, `state.json` is written/updated exclusively via `wfr clarify {init,answer,approve}` — never hand-edited. Other phases still write it directly until they get their own CLI commands.
+
 ## Key `state.json` fields
 
 | Field | Set by |
