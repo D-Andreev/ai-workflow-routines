@@ -268,11 +268,23 @@ Prefer a clean working tree before switching. If needed, commit or stash work-br
 ### Review
 
 1. Pull `workflow/state`; read handoff. Checkout `work_branch` for diff/code.
-2. **At phase start** — update `state.json` on `workflow/state`; commit + push.
+2. **At phase start** — switch back to `workflow/state`:
+
+```bash
+wfr review start --issue {n}
+```
+
+Verifies implement ran (`work_branch` set), updates `state.json` (`phase: review`, history), commits + pushes.
+
 3. Review (diff + code reading only — no tests/build). Do not commit code fixes.
-4. Capture `review_head_sha` on `work_branch` (`git rev-parse HEAD`).
-5. **At phase complete** — write `review-report.md` + **`review-findings.json`** + update `state.json` (`review_head_sha`, `review_verdict`, `pr_number`) on `workflow/state`; **append one `review_completed` line** to `metrics.jsonl`; commit + push.
-6. Post short issue comment; **label swap last**.
+4. Write `review-report.md` and a draft `review-findings.json` (just `severity`/`summary`/`paths` per finding) on `workflow/state`.
+5. **At phase complete** — one call:
+
+```bash
+wfr review complete --issue {n} --verdict "{verdict}" --summary "{text}" --notes "{text}"
+```
+
+Finds the PR, validates `review-report.md`, captures `review_head_sha` from the work branch's remote tip, finalizes `review-findings.json` (ids, `required`, `pr_number`, `review_head_sha`, `created_at`), appends `review_completed` to `metrics.jsonl`, updates `state.json` (`review_head_sha`, `review_verdict`, `pr_number`), commits + pushes, posts the **one** PR comment, and **swaps labels last**. Fails closed at every step.
 
 ### Close (issue close — close routine)
 

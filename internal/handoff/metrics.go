@@ -61,7 +61,45 @@ func NewClarifyTurn(issueNumber, qIndex int, category, outcome, question string,
 }
 
 func AppendClarifyTurn(path string, turn ClarifyTurn) error {
-	line, err := json.Marshal(turn)
+	return appendJSONLine(path, turn)
+}
+
+type ReviewCompleted struct {
+	SchemaVersion int     `json:"schema_version"`
+	Ts            string  `json:"ts"`
+	IssueNumber   int     `json:"issue_number"`
+	Phase         string  `json:"phase"`
+	Event         string  `json:"event"`
+	SessionID     *string `json:"session_id"`
+	Verdict       string  `json:"verdict"`
+	CriticalCount int     `json:"critical_count"`
+	MinorCount    int     `json:"minor_count"`
+	NotesCount    int     `json:"notes_count"`
+}
+
+func NewReviewCompleted(issueNumber int, verdict string, criticalCount, minorCount, notesCount int, now time.Time) (ReviewCompleted, error) {
+	if !IsValidVerdict(verdict) {
+		return ReviewCompleted{}, fmt.Errorf("invalid verdict %q, must be one of %v", verdict, ReviewVerdicts)
+	}
+	return ReviewCompleted{
+		SchemaVersion: 1,
+		Ts:            isoTimestamp(now),
+		IssueNumber:   issueNumber,
+		Phase:         "review",
+		Event:         "review_completed",
+		Verdict:       verdict,
+		CriticalCount: criticalCount,
+		MinorCount:    minorCount,
+		NotesCount:    notesCount,
+	}, nil
+}
+
+func AppendReviewCompleted(path string, event ReviewCompleted) error {
+	return appendJSONLine(path, event)
+}
+
+func appendJSONLine(path string, v any) error {
+	line, err := json.Marshal(v)
 	if err != nil {
 		return err
 	}

@@ -34,6 +34,12 @@ func SwapIssueLabel(issueNumber int, from, to string) error {
 }
 
 func IssueCommentBody(issueNumber int, body string) error {
+	return postBodyFile(body, func(bodyFile string) *exec.Cmd {
+		return exec.Command("gh", "issue", "comment", strconv.Itoa(issueNumber), "--body-file", bodyFile)
+	}, fmt.Sprintf("posting comment on issue #%d", issueNumber))
+}
+
+func postBodyFile(body string, buildCmd func(bodyFile string) *exec.Cmd, errContext string) error {
 	f, err := os.CreateTemp("", "wfr-comment-*.md")
 	if err != nil {
 		return err
@@ -47,9 +53,9 @@ func IssueCommentBody(issueNumber int, body string) error {
 		return err
 	}
 
-	out, err := exec.Command("gh", "issue", "comment", strconv.Itoa(issueNumber), "--body-file", f.Name()).CombinedOutput()
+	out, err := buildCmd(f.Name()).CombinedOutput()
 	if err != nil {
-		return fmt.Errorf("posting comment on issue #%d: %w: %s", issueNumber, err, strings.TrimSpace(string(out)))
+		return fmt.Errorf("%s: %w: %s", errContext, err, strings.TrimSpace(string(out)))
 	}
 	return nil
 }

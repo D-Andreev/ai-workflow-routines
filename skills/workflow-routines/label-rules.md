@@ -11,10 +11,14 @@ When a phase **advances**, **label swap is usually last** — after handoff comm
 **Clarify start order:** label swap → **ensure `workflow/state` + init handoff commit** → session comment → Q1 **in session**.
 
 ```bash
-# implement complete
+# implement complete — comment needs the PR URL this step creates, so it's 3 separate calls
 # 1. wfr implement complete --issue {n} …  (pushes work branch, opens draft PR, commits + pushes state.json)
 # 2. wfr issue comment --issue {n} --body "…"  (varied human comment, links the PR)
 # 3. wfr label swap --issue {n} --from workflow:implement --to workflow:review  ← LAST
+
+# review complete — PR already exists (found, not created), so this is one atomic call
+# wfr review complete --issue {n} --verdict "…" --summary "…"
+#   → finds PR, finalizes handoff, posts the one PR comment, swaps label ← LAST — internally
 ```
 
 Record `labels_updated` in `state.json` when committing; swap labels after all other writes.
@@ -29,14 +33,14 @@ Record `labels_updated` in `state.json` when committing; swap labels after all o
 wfr label swap --issue 42 --from workflow:start --to workflow:clarify
 wfr label swap --issue 42 --from workflow:clarify --to workflow:implement
 wfr label swap --issue 42 --from workflow:implement --to workflow:review
+wfr label swap --issue 42 --from workflow:review --to workflow:human-review
 ```
 
-(`wfr clarify approve` calls this internally for the clarify→implement swap — you don't run it separately there.)
+(`wfr clarify approve` and `wfr review complete` call this internally for their respective swaps — you don't run it separately in either case.)
 
-**Review and close** (no CLI yet) swap by hand, same pairs:
+**Close** (no CLI yet) swaps by hand:
 
 ```bash
-gh issue edit 42 --remove-label "workflow:review" --add-label "workflow:human-review"
 gh issue edit 42 --remove-label "workflow:human-review" --add-label "workflow:done"
 ```
 

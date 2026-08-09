@@ -15,5 +15,6 @@ func Execute() error {
 	root.AddCommand(newLabelCmd())
 	root.AddCommand(newIssueCmd())
 	root.AddCommand(newImplementCmd())
+	root.AddCommand(newReviewCmd())
 	return root.Execute()
 }

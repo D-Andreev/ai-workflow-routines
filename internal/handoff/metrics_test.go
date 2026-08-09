@@ -53,3 +53,32 @@ func TestAppendClarifyTurnAppendOnly(t *testing.T) {
 	assert.Equal(t, "scope", appended.Category)
 	assert.Equal(t, 42, appended.IssueNumber)
 }
+
+func TestNewReviewCompletedRejectsBadVerdict(t *testing.T) {
+	_, err := NewReviewCompleted(1, "LGTM", 0, 0, 0, time.Now())
+	assert.Error(t, err)
+}
+
+func TestAppendReviewCompletedAppendOnly(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "metrics.jsonl")
+	existing := `{"schema_version":1,"event":"seed"}` + "\n"
+	require.NoError(t, os.WriteFile(path, []byte(existing), 0o644))
+
+	event, err := NewReviewCompleted(42, "APPROVE WITH NOTES", 0, 1, 1, time.Now())
+	require.NoError(t, err)
+	require.NoError(t, AppendReviewCompleted(path, event))
+
+	got, err := os.ReadFile(path)
+	require.NoError(t, err)
+	assert.True(t, strings.HasPrefix(string(got), existing))
+
+	lines := strings.Split(strings.TrimRight(string(got), "\n"), "\n")
+	require.Len(t, lines, 2)
+
+	var appended ReviewCompleted
+	require.NoError(t, json.Unmarshal([]byte(lines[1]), &appended))
+	assert.Equal(t, "APPROVE WITH NOTES", appended.Verdict)
+	assert.Equal(t, 1, appended.MinorCount)
+	assert.Equal(t, 1, appended.NotesCount)
+}

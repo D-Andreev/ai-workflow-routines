@@ -2,6 +2,7 @@ package gh
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"os/exec"
 	"strconv"
@@ -37,4 +38,31 @@ func parsePRNumberFromURL(url string) (int, error) {
 		return 0, fmt.Errorf("unexpected PR URL shape")
 	}
 	return strconv.Atoi(url[idx+1:])
+}
+
+func FindPR(headBranch string) (number int, url string, err error) {
+	out, err := exec.Command("gh", "pr", "list", "--head", headBranch, "--json", "number,url", "--jq", ".[0]").CombinedOutput()
+	if err != nil {
+		return 0, "", fmt.Errorf("finding PR for %s: %w: %s", headBranch, err, strings.TrimSpace(string(out)))
+	}
+
+	trimmed := strings.TrimSpace(string(out))
+	if trimmed == "" || trimmed == "null" {
+		return 0, "", fmt.Errorf("no open PR found for head branch %s", headBranch)
+	}
+
+	var pr struct {
+		Number int    `json:"number"`
+		URL    string `json:"url"`
+	}
+	if err := json.Unmarshal([]byte(trimmed), &pr); err != nil {
+		return 0, "", fmt.Errorf("parsing PR list output: %w", err)
+	}
+	return pr.Number, pr.URL, nil
+}
+
+func PRCommentBody(prNumber int, body string) error {
+	return postBodyFile(body, func(bodyFile string) *exec.Cmd {
+		return exec.Command("gh", "pr", "comment", strconv.Itoa(prNumber), "--body-file", bodyFile)
+	}, fmt.Sprintf("posting comment on PR #%d", prNumber))
 }
