@@ -12,10 +12,9 @@ When a phase **advances**, **label swap is usually last** — after handoff comm
 
 ```bash
 # implement complete
-# 1. git commit + push on workflow/state — issues/{n}/ …
-# 2. gh pr create --draft … (head = workflow/issue-{n})
-# 3. gh issue comment … (varied human comment)
-# 4. gh issue edit … ← LAST
+# 1. wfr implement complete --issue {n} …  (pushes work branch, opens draft PR, commits + pushes state.json)
+# 2. wfr issue comment --issue {n} --body "…"  (varied human comment, links the PR)
+# 3. wfr label swap --issue {n} --from workflow:implement --to workflow:review  ← LAST
 ```
 
 Record `labels_updated` in `state.json` when committing; swap labels after all other writes.
@@ -24,19 +23,19 @@ Record `labels_updated` in `state.json` when committing; swap labels after all o
 
 ## Label swap
 
-**Clarify** uses `wfr label swap` — it reads the issue's current labels, rejects a `--from`/`--to` pair that doesn't match reality or isn't one of the transitions below, then runs the `gh issue edit` pair:
+`wfr label swap` is generic across phases — it reads the issue's current labels, rejects a `--from`/`--to` pair that doesn't match reality or isn't one of the five valid transitions, then runs the `gh issue edit` pair:
 
 ```bash
 wfr label swap --issue 42 --from workflow:start --to workflow:clarify
 wfr label swap --issue 42 --from workflow:clarify --to workflow:implement
+wfr label swap --issue 42 --from workflow:implement --to workflow:review
 ```
 
 (`wfr clarify approve` calls this internally for the clarify→implement swap — you don't run it separately there.)
 
-**Other phases** (no CLI yet) swap by hand, same pairs:
+**Review and close** (no CLI yet) swap by hand, same pairs:
 
 ```bash
-gh issue edit 42 --remove-label "workflow:implement" --add-label "workflow:review"
 gh issue edit 42 --remove-label "workflow:review" --add-label "workflow:human-review"
 gh issue edit 42 --remove-label "workflow:human-review" --add-label "workflow:done"
 ```

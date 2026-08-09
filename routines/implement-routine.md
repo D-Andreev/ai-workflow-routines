@@ -8,13 +8,16 @@ GitHub issue labeled **`workflow:implement`**.
 
 ## Your job
 
-1. **Checkout `workflow/state`**; read `issues/{n}/`. Verify `requirements_approved: true`.
-2. Post session comment — **vary phrasing** (handoff-format implement start bank).
-3. **Commit handoff (start)** on `workflow/state` — update `state.json` (set `work_branch`); push.
-4. **Create** `workflow/issue-{n}` from `base_branch` if missing; push. Merge language → PROJECT.md; implement per requirements on the **work branch**. Do not put handoff files on the work branch.
-5. Push work branch, open **draft** PR.
-6. **Commit handoff (complete)** on `workflow/state` — `implement-handoff.md` + `state.json`; push.
-7. Varied complete comment (handoff-format implement complete bank). Swap to **`workflow:review` last**, **stop**.
+0. **Ensure `wfr` is installed** — `command -v wfr >/dev/null 2>&1 || curl -fsSL https://raw.githubusercontent.com/D-Andreev/ai-workflow-routines/main/scripts/install.sh | sh`. It owns every handoff write below.
+1. Read `issues/{n}/` (via `git show origin/workflow/state:issues/{n}/...` or a checkout). Verify `requirements_approved: true` — `wfr implement start` also enforces this and aborts if not.
+2. Post session comment — **vary phrasing** (handoff-format implement start bank): `wfr issue comment --issue {n} --body "{text}"`.
+3. **Start** — `wfr implement start --issue {n} --base-branch {base_branch}`: commits handoff start on `workflow/state` (`work_branch` set, history), ensures/creates `workflow/issue-{n}` (idempotent), and leaves you checked out on the work branch.
+4. Merge language → PROJECT.md; implement per requirements on the **work branch**. Do not put handoff files on the work branch.
+5. Push work branch (handled by `wfr implement complete` below, no need to push separately first).
+6. Switch to `workflow/state`, write `issues/{n}/implement-handoff.md` per [internal/handoff/templates/implement-handoff.md.tmpl](../internal/handoff/templates/implement-handoff.md.tmpl).
+7. **Complete** — `wfr implement complete --issue {n} --base-branch {base_branch} --pr-title "{title}" --pr-body "{body}"`: pushes the work branch, opens the **draft** PR, validates `implement-handoff.md`, updates `state.json`, commits + pushes, and prints the PR URL.
+8. Varied complete comment linking that PR URL (handoff-format implement complete bank): `wfr issue comment --issue {n} --body "{text}"`.
+9. Swap to **`workflow:review` last**: `wfr label swap --issue {n} --from workflow:implement --to workflow:review`. **Stop.**
 
 ## Do not
 
@@ -22,3 +25,4 @@ GitHub issue labeled **`workflow:implement`**.
 - Commit `issues/` / `state.json` onto the work branch
 - Put artifacts in issue comments
 - Advance labels if handoff push fails
+- Call `gh` directly for labels, comments, or PR creation — always through `wfr`
