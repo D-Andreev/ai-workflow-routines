@@ -33,7 +33,6 @@ One-time, in your **target repo**:
 
 ```bash
 INSTALL_INTERNAL_SKILLS=1 npx skills add D-Andreev/ai-workflow-routines --copy --skill '*' -a claude-code -y
-/workflow-init
 ```
 
 `/workflow-init` creates GitHub labels, scaffolds `workflow/` (commit that folder), and creates the long-lived **`workflow/state`** branch for issue handoffs (never merge it). 

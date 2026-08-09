@@ -11,5 +11,8 @@ func Execute() error {
 	}
 	root.AddCommand(newInitCmd())
 	root.AddCommand(newVerifyCmd())
+	root.AddCommand(newClarifyCmd())
+	root.AddCommand(newLabelCmd())
+	root.AddCommand(newIssueCmd())
 	return root.Execute()
 }
