@@ -2,7 +2,7 @@ package gh
 
 import (
 	"fmt"
-	"os/exec"
+	"net/url"
 	"strings"
 )
 
@@ -22,9 +22,9 @@ var WorkflowLabels = []Label{
 }
 
 func MissingLabels() ([]string, error) {
-	out, err := exec.Command("gh", "label", "list", "--json", "name", "--jq", ".[].name").CombinedOutput()
+	out, err := apiCall("listing labels", "repos/{owner}/{repo}/labels", "--paginate", "--jq", ".[].name")
 	if err != nil {
-		return nil, fmt.Errorf("listing labels: %w: %s", err, strings.TrimSpace(string(out)))
+		return nil, err
 	}
 
 	existing := make(map[string]bool)
@@ -45,14 +45,33 @@ func MissingLabels() ([]string, error) {
 
 func CreateLabels() error {
 	for _, l := range WorkflowLabels {
-		cmd := exec.Command("gh", "label", "create", l.Name,
-			"--description", l.Description,
-			"--color", l.Color,
-			"--force",
-		)
-		if out, err := cmd.CombinedOutput(); err != nil {
-			return fmt.Errorf("creating label %q: %w: %s", l.Name, err, strings.TrimSpace(string(out)))
+		if err := upsertLabel(l); err != nil {
+			return err
 		}
 	}
 	return nil
+}
+
+func upsertLabel(l Label) error {
+	_, err := apiCall(fmt.Sprintf("creating label %q", l.Name),
+		"repos/{owner}/{repo}/labels",
+		"--method", "POST",
+		"-f", "name="+l.Name,
+		"-f", "color="+l.Color,
+		"-f", "description="+l.Description,
+	)
+	if err == nil {
+		return nil
+	}
+	if !isHTTPStatus(err, "422") {
+		return err
+	}
+
+	_, err = apiCall(fmt.Sprintf("updating label %q", l.Name),
+		"repos/{owner}/{repo}/labels/"+url.PathEscape(l.Name),
+		"--method", "PATCH",
+		"-f", "color="+l.Color,
+		"-f", "description="+l.Description,
+	)
+	return err
 }

@@ -4,14 +4,15 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"strconv"
 	"strings"
 )
 
 func IssueLabels(issueNumber int) ([]string, error) {
-	out, err := exec.Command("gh", "issue", "view", strconv.Itoa(issueNumber), "--json", "labels", "--jq", ".labels[].name").CombinedOutput()
+	out, err := apiCall(fmt.Sprintf("reading labels for issue #%d", issueNumber),
+		fmt.Sprintf("repos/{owner}/{repo}/issues/%d/labels", issueNumber), "--paginate", "--jq", ".[].name",
+	)
 	if err != nil {
-		return nil, fmt.Errorf("reading labels for issue #%d: %w: %s", issueNumber, err, strings.TrimSpace(string(out)))
+		return nil, err
 	}
 	var labels []string
 	for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
@@ -23,19 +24,36 @@ func IssueLabels(issueNumber int) ([]string, error) {
 }
 
 func SwapIssueLabel(issueNumber int, from, to string) error {
-	out, err := exec.Command("gh", "issue", "edit", strconv.Itoa(issueNumber),
-		"--remove-label", from,
-		"--add-label", to,
-	).CombinedOutput()
+	current, err := IssueLabels(issueNumber)
 	if err != nil {
-		return fmt.Errorf("swapping label on issue #%d: %w: %s", issueNumber, err, strings.TrimSpace(string(out)))
+		return err
 	}
-	return nil
+
+	next := make([]string, 0, len(current))
+	found := false
+	for _, l := range current {
+		if l == from {
+			found = true
+			continue
+		}
+		next = append(next, l)
+	}
+	if !found {
+		return fmt.Errorf("issue #%d does not currently have label %q (has: %v)", issueNumber, from, current)
+	}
+	next = append(next, to)
+
+	args := []string{fmt.Sprintf("repos/{owner}/{repo}/issues/%d", issueNumber), "--method", "PATCH"}
+	for _, l := range next {
+		args = append(args, "-f", "labels[]="+l)
+	}
+	_, err = apiCall(fmt.Sprintf("swapping label on issue #%d", issueNumber), args...)
+	return err
 }
 
 func IssueCommentBody(issueNumber int, body string) error {
 	return postBodyFile(body, func(bodyFile string) *exec.Cmd {
-		return exec.Command("gh", "issue", "comment", strconv.Itoa(issueNumber), "--body-file", bodyFile)
+		return exec.Command("gh", "api", fmt.Sprintf("repos/{owner}/{repo}/issues/%d/comments", issueNumber), "--method", "POST", "-f", "body=@"+bodyFile)
 	}, fmt.Sprintf("posting comment on issue #%d", issueNumber))
 }
 
