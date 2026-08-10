@@ -8,9 +8,9 @@ GitHub issue labeled **`workflow:implement`**.
 
 ## Your job
 
-0. **Ensure `wfr` is installed** — `command -v wfr >/dev/null 2>&1 || curl -fsSL https://raw.githubusercontent.com/D-Andreev/ai-workflow-routines/main/scripts/install.sh | sh`. It owns every handoff write below.
+0. **Ensure `wfr` and `gh` are installed** — `gh` isn't always preinstalled in the sandbox: `command -v wfr >/dev/null 2>&1 || curl -fsSL https://raw.githubusercontent.com/D-Andreev/ai-workflow-routines/main/scripts/install.sh | sh` then `command -v gh >/dev/null 2>&1 || (apt-get update -qq && apt-get install -y gh)`. `wfr` owns every handoff write below.
 1. Read `issues/{n}/` (via `git show origin/workflow/state:issues/{n}/...` or a checkout). Verify `requirements_approved: true` — `wfr implement start` also enforces this and aborts if not.
-2. Post session comment — **vary phrasing** (handoff-format implement start bank): `wfr issue comment --issue {n} --body "{text}"`.
+2. Post session comment — **vary phrasing** (handoff-format implement start bank). **Must include an actual markdown link to the session** (`[text]({session_url})`, not just prose mentioning it): `wfr issue comment --issue {n} --body "{text with the real session link}"`.
 3. **Start** — `wfr implement start --issue {n} --base-branch {base_branch}`: commits handoff start on `workflow/state` (`work_branch` set, history), ensures/creates `workflow/issue-{n}` (idempotent), and leaves you checked out on the work branch.
 4. Merge language → PROJECT.md; implement per requirements on the **work branch**. Do not put handoff files on the work branch.
 5. Push work branch (handled by `wfr implement complete` below, no need to push separately first).

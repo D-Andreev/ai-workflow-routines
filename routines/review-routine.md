@@ -8,7 +8,7 @@ GitHub issue labeled **`workflow:review`**.
 
 ## Your job
 
-0. **Ensure `wfr` is installed** — `command -v wfr >/dev/null 2>&1 || curl -fsSL https://raw.githubusercontent.com/D-Andreev/ai-workflow-routines/main/scripts/install.sh | sh`. It owns every handoff write below.
+0. **Ensure `wfr` and `gh` are installed** — `gh` isn't always preinstalled in the sandbox: `command -v wfr >/dev/null 2>&1 || curl -fsSL https://raw.githubusercontent.com/D-Andreev/ai-workflow-routines/main/scripts/install.sh | sh` then `command -v gh >/dev/null 2>&1 || (apt-get update -qq && apt-get install -y gh)`. `wfr` owns every handoff write below.
 1. **Checkout `workflow/state`**; read `issues/{n}/`. Checkout `work_branch` for the diff.
 2. Post session comment — **vary phrasing** (handoff-format review start bank): `wfr issue comment --issue {n} --body "{text}"`.
 3. **Start** — switch back to `workflow/state`, then `wfr review start --issue {n}`: verifies implement ran, updates `state.json`, commits + pushes.
