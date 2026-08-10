@@ -53,7 +53,7 @@ func SwapIssueLabel(issueNumber int, from, to string) error {
 
 func IssueCommentBody(issueNumber int, body string) error {
 	return postBodyFile(body, func(bodyFile string) *exec.Cmd {
-		return exec.Command("gh", "api", fmt.Sprintf("repos/{owner}/{repo}/issues/%d/comments", issueNumber), "--method", "POST", "-f", "body=@"+bodyFile)
+		return exec.Command("gh", "api", fmt.Sprintf("repos/{owner}/{repo}/issues/%d/comments", issueNumber), "--method", "POST", "-F", "body=@"+bodyFile)
 	}, fmt.Sprintf("posting comment on issue #%d", issueNumber))
 }
 

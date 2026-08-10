@@ -29,7 +29,7 @@ func CreatePR(head, base, title, body string) (number int, url string, err error
 		"-f", "title="+title,
 		"-f", "head="+head,
 		"-f", "base="+base,
-		"-f", "body=@"+f.Name(),
+		"-F", "body=@"+f.Name(),
 		"-F", "draft=true",
 	)
 	if err != nil {
@@ -84,7 +84,7 @@ func FindPR(headBranch string) (number int, url string, err error) {
 
 func PRCommentBody(prNumber int, body string) error {
 	return postBodyFile(body, func(bodyFile string) *exec.Cmd {
-		return exec.Command("gh", "api", fmt.Sprintf("repos/{owner}/{repo}/issues/%d/comments", prNumber), "--method", "POST", "-f", "body=@"+bodyFile)
+		return exec.Command("gh", "api", fmt.Sprintf("repos/{owner}/{repo}/issues/%d/comments", prNumber), "--method", "POST", "-F", "body=@"+bodyFile)
 	}, fmt.Sprintf("posting comment on PR #%d", prNumber))
 }
 
