@@ -88,7 +88,7 @@ func newReviewCompleteCmd() *cobra.Command {
 			if !handoff.IsValidVerdict(args.Verdict) {
 				return fmt.Errorf("invalid --verdict %q, must be one of %v", args.Verdict, handoff.ReviewVerdicts)
 			}
-			return runReviewComplete(args)
+			return runReviewComplete(cmd, args)
 		},
 	}
 	f := cmd.Flags()
@@ -99,7 +99,7 @@ func newReviewCompleteCmd() *cobra.Command {
 	return cmd
 }
 
-func runReviewComplete(args ReviewCompleteArgs) error {
+func runReviewComplete(cmd *cobra.Command, args ReviewCompleteArgs) error {
 	if err := requireStateBranch(); err != nil {
 		return err
 	}
@@ -117,6 +117,10 @@ func runReviewComplete(args ReviewCompleteArgs) error {
 		return errors.New("work_branch is not set for this issue")
 	}
 	workBranch := *state.WorkBranch
+	if state.PRNumber == nil || state.PRURL == nil {
+		return errors.New("pr_number/pr_url are not set in state.json — implement must complete (and open the PR) before review can complete")
+	}
+	prNumber, prURL := *state.PRNumber, *state.PRURL
 
 	reportBytes, err := os.ReadFile(reportPath)
 	if err != nil {
@@ -124,11 +128,6 @@ func runReviewComplete(args ReviewCompleteArgs) error {
 	}
 	if err := handoff.ValidateReviewReportComplete(string(reportBytes), args.Verdict); err != nil {
 		return fmt.Errorf("review-report.md is not ready to complete: %w", err)
-	}
-
-	prNumber, prURL, err := gh.FindPR(workBranch)
-	if err != nil {
-		return err
 	}
 
 	reviewHeadSHA, err := git.RemoteBranchSHA(workBranch)
@@ -178,5 +177,9 @@ func runReviewComplete(args ReviewCompleteArgs) error {
 	if err := gh.SwapIssueLabel(args.Issue, labelrules.Review, labelrules.HumanReview); err != nil {
 		return fmt.Errorf("comment posted but label swap failed, fix manually: %w", err)
 	}
+
+	out := cmd.OutOrStdout()
+	fmt.Fprintf(out, "✅ review complete (%s): %s\n", args.Verdict, prURL)
+	fmt.Fprintln(out, "Next: wfr issue comment (short note — verdict + link to the PR above; full details stay on the PR)")
 	return nil
 }

@@ -7,8 +7,8 @@ import (
 )
 
 func CheckAvailable() error {
-	if _, err := exec.LookPath("gh"); err != nil {
-		return fmt.Errorf("gh CLI not found on PATH — install it from https://cli.github.com, authenticate, and retry")
+	if err := ensureGHOnPath(); err != nil {
+		return err
 	}
 
 	out, err := exec.Command("gh", "api", "repos/{owner}/{repo}").CombinedOutput()

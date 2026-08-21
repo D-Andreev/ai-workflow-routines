@@ -58,6 +58,10 @@ func IssueCommentBody(issueNumber int, body string) error {
 }
 
 func postBodyFile(body string, buildCmd func(bodyFile string) *exec.Cmd, errContext string) error {
+	if err := ensureGHOnPath(); err != nil {
+		return err
+	}
+
 	f, err := os.CreateTemp("", "wfr-comment-*.md")
 	if err != nil {
 		return err

@@ -8,7 +8,7 @@ GitHub issue labeled **`workflow:start`**.
 
 ## Your job
 
-0. **Ensure `wfr` and `gh` are installed** — `gh` isn't always preinstalled in the sandbox: `command -v wfr >/dev/null 2>&1 || curl -fsSL https://raw.githubusercontent.com/D-Andreev/ai-workflow-routines/main/scripts/install.sh | sh` then `command -v gh >/dev/null 2>&1 || (apt-get update -qq && apt-get install -y gh)`. `wfr` owns every handoff write below.
+0. **Ensure `wfr` is installed** — `command -v wfr >/dev/null 2>&1 || curl -fsSL https://raw.githubusercontent.com/D-Andreev/ai-workflow-routines/main/scripts/install.sh | sh`. `wfr` owns every handoff write below, and installs `gh` itself on first use if it's missing from the sandbox — no separate `gh` install step needed.
 1. **Start** — `wfr label swap --issue {n} --from workflow:start --to workflow:clarify` **first**, then `wfr clarify init --issue {n} --issue-url {url} --title "{title}" --base-branch {base_branch} --body "{body}"` (ensures `workflow/state`, inits `issues/{n}/` incl. empty `metrics.jsonl`, commits + pushes). **Do not** create a work branch. Stay checked out on `workflow/state` for the whole phase.
 2. **Post session comment** — `wfr issue comment --issue {n} --body "{text}"` — **fresh phrasing each issue** (handoff-format clarify-start example bank). **Link session + state tree** (`…/tree/workflow/state/issues/{n}`). Reference the issue topic when natural.
 3. Ask first question **in the session** (not as an issue comment).
