@@ -13,7 +13,7 @@ func TestImplementStartArgsValidation(t *testing.T) {
 }
 
 func TestImplementCompleteArgsValidation(t *testing.T) {
-	valid := ImplementCompleteArgs{Issue: 42, BaseBranch: "main", PRTitle: "Add retries", PRBody: "Closes #42"}
+	valid := ImplementCompleteArgs{Issue: 42, BaseBranch: "main", PRTitle: "Add retries", PRBody: "Closes #42", CommentBody: "Draft PR: {pr_url}"}
 	assert.NoError(t, validate.Struct(valid))
 
 	bad := valid
@@ -30,6 +30,10 @@ func TestImplementCompleteArgsValidation(t *testing.T) {
 
 	bad = valid
 	bad.PRBody = ""
+	assert.Error(t, validate.Struct(bad))
+
+	bad = valid
+	bad.CommentBody = ""
 	assert.Error(t, validate.Struct(bad))
 }
 

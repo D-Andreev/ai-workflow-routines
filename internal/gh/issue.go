@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 )
 
@@ -23,25 +24,40 @@ func IssueLabels(issueNumber int) ([]string, error) {
 	return labels, nil
 }
 
+// nextLabelSet computes the label set after swapping from -> to, given the
+// issue's current labels. If the swap already landed (to is present, from
+// is not — e.g. a duplicate/retried call), it reports noop so the caller
+// can skip the API call instead of erroring.
+func nextLabelSet(current []string, from, to string) (next []string, noop bool, err error) {
+	if !slices.Contains(current, from) {
+		if slices.Contains(current, to) {
+			return nil, true, nil
+		}
+		return nil, false, fmt.Errorf("has neither %q nor %q (has: %v)", from, to, current)
+	}
+
+	next = make([]string, 0, len(current))
+	for _, l := range current {
+		if l != from {
+			next = append(next, l)
+		}
+	}
+	return append(next, to), false, nil
+}
+
 func SwapIssueLabel(issueNumber int, from, to string) error {
 	current, err := IssueLabels(issueNumber)
 	if err != nil {
 		return err
 	}
 
-	next := make([]string, 0, len(current))
-	found := false
-	for _, l := range current {
-		if l == from {
-			found = true
-			continue
-		}
-		next = append(next, l)
+	next, noop, err := nextLabelSet(current, from, to)
+	if err != nil {
+		return fmt.Errorf("issue #%d %w", issueNumber, err)
 	}
-	if !found {
-		return fmt.Errorf("issue #%d does not currently have label %q (has: %v)", issueNumber, from, current)
+	if noop {
+		return nil
 	}
-	next = append(next, to)
 
 	args := []string{fmt.Sprintf("repos/{owner}/{repo}/issues/%d", issueNumber), "--method", "PATCH"}
 	for _, l := range next {

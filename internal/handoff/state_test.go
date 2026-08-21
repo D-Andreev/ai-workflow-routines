@@ -24,6 +24,16 @@ func TestStateStatusSequence(t *testing.T) {
 	assert.True(t, s.RequirementsApproved)
 }
 
+func TestHasHistoryEvent(t *testing.T) {
+	now := time.Now()
+	s := NewState(1, "https://github.com/o/r/issues/1", "t", "main", now)
+	assert.False(t, s.HasHistoryEvent("comment:implement-session-start"))
+
+	s.AppendHistory("implement", "comment:implement-session-start", now)
+	assert.True(t, s.HasHistoryEvent("comment:implement-session-start"))
+	assert.False(t, s.HasHistoryEvent("comment:review-session-start"))
+}
+
 func TestApplyApproveRejectsSecondCall(t *testing.T) {
 	now := time.Now()
 	s := NewState(1, "https://github.com/o/r/issues/1", "t", "main", now)

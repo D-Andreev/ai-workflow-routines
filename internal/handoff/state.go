@@ -160,6 +160,18 @@ func (s *State) AppendHistory(phase, event string, now time.Time) {
 	s.History = append(s.History, HistoryEvent{Phase: phase, Event: event, At: ts})
 }
 
+// HasHistoryEvent reports whether event has already been recorded, for any
+// phase. Used to make once-per-phase-run GitHub side effects (e.g. a
+// checkpointed issue comment) idempotent against a duplicate/retried call.
+func (s *State) HasHistoryEvent(event string) bool {
+	for _, h := range s.History {
+		if h.Event == event {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *State) ApplyImplementStart(workBranch string, now time.Time) error {
 	if !s.RequirementsApproved {
 		return errors.New("requirements_approved is false — clarify must complete before implement starts")
